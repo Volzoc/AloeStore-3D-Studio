@@ -15,7 +15,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: aloe-3d-pilot
-          run-id: 47823309629
+          run-id: 47824850087
           github-token: ${{ github.token }}
           path: pilot
       - name: Save generated GLB in repository
