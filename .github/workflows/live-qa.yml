@@ -1,0 +1,124 @@
+name: Live skin editor browser QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: playwright install --with-deps chromium
+      - name: Check real production editor and every GLB
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          mkdir -p qa
+          python - <<'PY'
+          import os, json, io, hashlib, time, re, pathlib
+          from PIL import Image, ImageDraw
+          from playwright.sync_api import sync_playwright, expect
+          group=int(os.environ['GROUP'])
+          im=Image.new('RGB',(400,700),'#cd2045')
+          d=ImageDraw.Draw(im)
+          for i in range(0,700,40):
+              d.rectangle((0,i,399,i+19),fill='#12cfe1')
+          d.rectangle((35,40,160,500),fill='#f7b720')
+          buf=io.BytesIO();im.save(buf,format='PNG');png=buf.getvalue()
+          out=pathlib.Path('qa')
+          with sync_playwright() as p:
+              browser=p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              context=browser.new_context(viewport={'width':1280,'height':920} if group%2==0 else {'width':390,'height':844},device_scale_factor=1)
+              page=context.new_page()
+              errors=[]; responses=[]; failed=[]
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              page.on('response',lambda r: responses.append((r.url,r.status)) if '.glb' in r.url or 'manifest.json' in r.url else None)
+              page.on('requestfailed',lambda r: failed.append((r.url,r.failure)))
+              url='https://aloestore.by/skin-editor.html'
+              for _ in range(12):
+                  page.goto(url,wait_until='domcontentloaded',timeout=45000)
+                  if page.locator('script[src*="skin-editor.js?v=16"]').count():break
+                  time.sleep(10)
+              assert page.locator('script[src*="skin-editor.js?v=16"]').count(),'Production update not live'
+              page.wait_for_function("document.querySelectorAll('#model option').length===50",timeout=30000)
+              expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
+              manifest=context.request.get('https://raw.githubusercontent.com/Volzoc/AloeStore-3D-Studio/main/generated/catalog-v1/manifest.json',timeout=30000)
+              assert manifest.ok and len(manifest.json())==48
+              config=context.request.get('https://aloestore.by/api/skin-editor',timeout=30000)
+              assert config.ok and config.json()['service'] and config.json()['stores'],'Ordering configuration unavailable'
+              options=page.locator('#model option').evaluate_all("(opts)=>opts.filter(o=>o.value!=='other').map(o=>({value:o.value,name:o.textContent}))")
+              assert len(options)==49
+              report=[]
+              for opt in options[group*7:group*7+7]:
+                  try:
+                      name=opt['name'];print('TEST',name,flush=True)
+                      page.locator('#model').select_option(opt['value'])
+                      expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
+                      expect(page.locator('#logo-cutout')).to_be_checked()
+                      page.locator('#file').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
+                      expect(page.locator('#image-status')).to_contain_text('Изображение загружено',timeout=15000)
+                      page.locator('#pilot-toggle').click()
+                      expect(page.locator('#pilot-status')).to_contain_text(name,timeout=60000)
+                      canvas=page.locator('#pilot-scene canvas')
+                      expect(canvas).to_be_visible()
+                      slug=re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')
+                      assert any(('.glb' in u and slug in u and s==200) for u,s in responses),str(responses[-5:])
+                      before=canvas.screenshot(path=str(out/(slug+'-skin.png')))
+                      page.locator('#logo-cutout').uncheck()
+                      after=canvas.screenshot()
+                      assert before!=after,'Logo toggle did not change render'
+                      page.locator('#logo-cutout').check()
+                      page.locator('#angle').evaluate("(el)=>{el.value=45;el.dispatchEvent(new Event('input',{bubbles:true}))}")
+                      assert canvas.screenshot()!=before,'Texture angle did not change render'
+                      page.locator('#reset').click()
+                      colors=page.locator('#color option').count()
+                      if colors>1:page.locator('#color').select_option(index=1)
+                      if not page.locator('#coverage option').first.is_disabled():
+                          page.locator('#coverage').select_option('back')
+                          page.locator('#coverage').select_option('plateau')
+                      page.locator('#pilot-toggle').click()
+                      expect(page.locator('#phone')).to_be_visible()
+                      assert not errors,errors
+                      report.append({'model':name,'result':'PASS'})
+                      print('PASS',name,flush=True)
+                  except Exception as exc:
+                      print('FAIL',opt['name'],str(exc),flush=True)
+                      report.append({'model':opt['name'],'result':'FAIL','error':str(exc),'pageErrors':errors[:],'failedRequests':failed[-8:]})
+                      page.screenshot(path=str(out/f'failure-{opt["value"]}.png'))
+                      page.reload(wait_until='domcontentloaded')
+                      page.wait_for_function("document.querySelectorAll('#model option').length===50")
+                      errors.clear()
+              page.locator('#model').select_option('other')
+              expect(page.locator('#pilot-toggle')).to_be_hidden()
+              expect(page.locator('#other')).to_be_visible()
+              # Test a CORS-enabled URL with a deterministic test PNG via browser interception.
+              page.locator('#model').select_option(options[group*7]['value'])
+              page.route('https://qa-image.example/test.png',lambda route: route.fulfill(status=200,body=png,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'}))
+              page.locator('#url').fill('https://qa-image.example/test.png')
+              page.locator('#load-url').click()
+              expect(page.locator('#image-status')).to_contain_text('Изображение загружено',timeout=15000)
+              page.locator('#pilot-toggle').click()
+              expect(page.locator('#pilot-status')).to_contain_text(options[group*7]['name'],timeout=60000)
+              assert not errors,errors
+              (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+              print(json.dumps(report,ensure_ascii=False),flush=True)
+              assert all(r['result']=='PASS' for r in report)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-qa-${{ matrix.group }}
+          path: qa/
+          retention-days: 7
