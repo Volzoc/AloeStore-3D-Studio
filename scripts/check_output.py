@@ -15,7 +15,8 @@ def check(root,key,render=False):
     if m['plate']:expected|={'Camera_Plateau','Vinyl_Camera'}
     expected|={f'Camera_{i}_LensGlass' for i in range(1,len(m['cameras'])+1)}
     assert expected<=names,f'Missing mesh nodes {expected-names}'
-    meta=json.loads((root/'model_info.json').read_text());assert meta['slug']==key and meta['width_mm']==m['w'] and meta['height_mm']==m['h'] and meta['camera_gap_mm']==1.5
+    meta=json.loads((root/'model_info.json').read_text());assert meta['vinyl_thickness_mm']==.2 and meta['wrap_margin_mm']==10
+    assert meta['slug']==key and meta['width_mm']==m['w'] and meta['height_mm']==m['h'] and meta['camera_gap_mm']==1.5
     if render:assert (root/'preview.png').read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
     print('PASS',key,'(structural, not visual)')
 if __name__=='__main__':check(Path(sys.argv[1]),sys.argv[2],'--render' in sys.argv)

@@ -10,6 +10,10 @@ import bpy
 from mathutils import Vector, Matrix
 
 GAP=1.5
+VINYL_THICKNESS=.2
+WRAP_MARGIN=10.0
+BACK_BEVEL=1.20
+SKIN_CLEARANCE=.035
 SOURCE='https://developer.apple.com/accessories/dimensional-drawings/'
 def configure(key):
     global W,H,T,RISE,GLASS_RISE,CAMERAS,SENSORS,LOGO,PLATE,BODY_RADIUS,MODEL
@@ -76,10 +80,127 @@ def difference(o,cutter):
     bpy.ops.object.modifier_apply(modifier=m.name);bpy.data.objects.remove(cutter,do_unlink=True)
 
 def uv(o):
-    layer=o.data.uv_layers.new(name='Shared rear artwork UV')
+    layer=o.data.uv_layers.new(name='Shared rear and wrap artwork UV')
     for p in o.data.polygons:
         for i in p.loop_indices:
-            v=o.data.vertices[o.data.loops[i].vertex_index].co;layer.data[i].uv=(v.x/W+.5,v.y/H+.5)
+            v=o.data.vertices[o.data.loops[i].vertex_index].co
+            x,y=v.x,v.y
+            if o.name=='Vinyl_Back':
+                # Extend rear print along the surface arc rather than projecting
+                # a flat image onto the vertical sides. The inner and outer
+                # shell use the same artwork coordinate system.
+                bx,by=W/2-BACK_BEVEL,H/2-BACK_BEVEL
+                cr=BODY_RADIUS-BACK_BEVEL
+                cx=max(-bx+cr,min(bx-cr,x));cy=max(-by+cr,min(by-cr,y))
+                dx,dy=x-cx,y-cy;length=math.hypot(dx,dy)
+                if length>cr+1e-6:
+                    nx,ny=dx/length,dy/length
+                    theta=math.atan2(max(0,length-cr),max(0,v.z-(T-BACK_BEVEL)))
+                    arc=(BACK_BEVEL+SKIN_CLEARANCE+VINYL_THICKNESS)*theta
+                    straight=max(0,T-BACK_BEVEL-v.z)
+                    x=cx+nx*(cr+arc+straight);y=cy+ny*(cr+arc+straight)
+            layer.data[i].uv=(x/(W+2*WRAP_MARGIN)+.5,y/(H+2*WRAP_MARGIN)+.5)
+
+def wrap_shell(mat):
+    # Closed manifold: outer surface, inner surface, and lower termination rim.
+    # Separate offset surfaces retain a physical 0.2 mm thickness across
+    # both flat rear and quarter-circle transitions to the metal frame.
+    box=(0,0,W,H,BODY_RADIUS)
+    bevel=BACK_BEVEL
+    lower=1.20
+    def rings(offset):
+        profile=[(lower,-offset),(T-bevel,-offset)]
+        for i in range(1,17):
+            a=math.pi/2*i/16
+            profile.append((T-bevel+(bevel+offset)*math.sin(a),bevel-(bevel+offset)*math.cos(a)))
+        return [[(x,y,z) for x,y in rr(box,d,32)] for z,d in profile]
+    outer=rings(SKIN_CLEARANCE+VINYL_THICKNESS)
+    inner=rings(SKIN_CLEARANCE)
+    n=len(outer[0]);count=len(outer);offset=n*count
+    verts=[v for loop in outer+inner for v in loop];faces=[]
+    for k in range(count-1):
+        for i in range(n):
+            j=(i+1)%n
+            face=(k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i)
+            faces.append(face);faces.append(tuple(offset+v for v in reversed(face)))
+    faces.append(tuple(range((count-1)*n,count*n)))
+    faces.append(tuple(reversed(range(offset+(count-1)*n,2*offset))))
+    for i in range(n):
+        j=(i+1)%n;faces.append((i,offset+i,offset+j,j))
+    o=mesh_obj('Vinyl_Back',verts,faces,mat,True)
+    o['thickness_mm']=VINYL_THICKNESS;o['wrap_margin_mm']=WRAP_MARGIN
+    return o
+
+def capsule(name,axis,center,length,width,depth,mat=None):
+    # Capsule in tangent plane, extruded normal to the edge; all coordinates mm.
+    # axis X = side buttons, Y = top/bottom controls. Rounded ends are
+    # true semicircles, not a thin rounded rectangle viewed from the rear.
+    cx,cy,cz=center;r=min(width,length)/2
+    u=max(0,length/2-r)
+    pts=[]
+    for end,start in ([(u,-90),(-u,90)] if u>1e-7 else [(0,-90)]):
+        for i in range(48 if u<=1e-7 else 25):
+            angle=math.radians(start+i*(360/48 if u<=1e-7 else 180/24))
+            pts.append((end+r*math.cos(angle),r*math.sin(angle)))
+    def point(t,v,z):
+        return (cx+z,cy+t,cz+v) if axis=='X' else (cx+t,cy-z,cz+v)
+    n=len(pts)
+    verts=[point(t,v,z) for z in (-depth/2,depth/2) for t,v in pts]
+    # X and Y mapping above both have positive orientation.
+    faces=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+    o=mesh_obj(name,verts,faces,mat,True)
+    return o
+
+def join_cutters(objects):
+    if not objects:return None
+    active(objects[0])
+    for o in objects:o.select_set(True)
+    bpy.ops.object.join()
+    return bpy.context.view_layer.objects.active
+
+def side_details(frame,dark,glass):
+    pilot=MODEL['slug']=='iphone-17-pro-max'
+    legacy=MODEL['style'] in ('single5','single5s','single5c')
+    # Rear-view coordinates: the hardware on the front-view left is on
+    # the rear-view right. Pilot centres/lengths are drawing-derived.
+    specs=[('Action',1,34.28,6.90,2.66),('VolumeUp',1,48.43,11.20,2.66),('VolumeDown',1,62.63,11.20,2.66),('Power',-1,55.53,17.70,2.66),('CameraControl',-1,111.82,17.10,3.13)] if pilot else [('Mute_Action',1,H*.21,5,2.5),('VolumeUp',1,H*.30,8,2.5),('VolumeDown',1,H*.39,8,2.5),('Power',-1,H*.34,12,2.5)]
+    if not pilot and MODEL['style'] in ('wide18','wide17','pill17','pill16','triple16','air'):
+        specs.append(('CameraControl',-1,H*.69,15.5,3.0))
+    cutters=[];bodycut=[]
+    for name,side,y,length,width in specs:
+        axis='Y' if name=='Power' and legacy else 'X'
+        if axis=='Y':center=(W*.18,H/2,T/2)
+        else:center=(side*W/2,H/2-y,T/2)
+        # Dark seating line + inset metal/glass control with true capsule ends.
+        normal=Vector((side,0,0)) if axis=='X' else Vector((0,1,0))
+        c=Vector(center);p=c+normal*.16
+        if name=='CameraControl':p=c+normal*.055
+        capsule(name+'_Seat',axis,c,length+.40,width+.40,.30,dark)
+        capsule(name,axis,p,length,width,.44 if name!='CameraControl' else .12,glass if name=='CameraControl' else frame)
+        # Camera Control requires extra tactile keepout. At 0.2mm thickness
+        # adopt conservative thin-case 25 x 8.4 mm clearance on pilot.
+        kl,kw=(25.0,8.4) if name=='CameraControl' and pilot else (length+.9,width+.9)
+        cutters.append(capsule('Button_keepout',axis,c,kl,kw,3.0))
+    if pilot:
+        c=(W/2,H/2-127.60,T/2)
+        capsule('SIM_Tray_Seam','X',c,16.10,2.56,.09,dark)
+        capsule('SIM_Tray','X',(W/2+.055,c[1],c[2]),15.85,2.32,.035,frame)
+        cutters.append(capsule('SIM_keepout','X',c,16.8,3.0,2))
+    # Bottom edge openings. Connector dimensions and speaker diameters
+    # for the pilot follow drawing; per-hole positions are representative.
+    portwidth=9.0 if pilot else (8.5 if MODEL['style'] in ('wide17','wide18','pill17','pill16','triple16','triple15','triple15max','diag15','air','singleE') else 7.0)
+    c=(0,-H/2,T/2)
+    bodycut.append(capsule('Port_body_cut','Y',c,portwidth,3.12 if pilot else 2.6,2.8))
+    cutters.append(capsule('Port_vinyl_cut','Y',c,12.45 if pilot else portwidth+1.1,6.60 if pilot else 3.8,3.0))
+    capsule('Connector_Cavity','Y',(0,-H/2+.85,T/2),portwidth-.35,2.6 if pilot else 2.2,.10,dark)
+    capsule('Connector_Tongue','Y',(0,-H/2+.65,T/2),portwidth*.68,.55,.13,glass)
+    positions=([-22,-19.55,-17.10,-14.65,-12.20,-9.75,9.75,12.20,14.65,17.10,19.55,22] if pilot else [-17,-14.5,-12,-9.5,9.5,12,14.5,17])
+    for x in positions:
+        c=(x,-H/2,T/2);d=1.53 if pilot else 1.3
+        bodycut.append(capsule('Grille_body_cut','Y',c,d,d,1.8))
+        cutters.append(capsule('Grille_vinyl_cut','Y',c,d+.36,d+.36,2.4))
+        capsule('Grille_Interior','Y',(x,-H/2+.65,T/2),d*.92,d*.92,.10,dark)
+    return cutters,bodycut
 
 def bezier(start, curves):
     pts=[start];a=start
@@ -115,7 +236,7 @@ def scale_to_m(o):
 
 def studio(scene):
     def aim(obj,target=(0,0,.005)):obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
-    for name,loc,power,size,color in [('Key',(-.18,.24,.36),8,.20,(1,.93,.85)),('Fill',(.24,.08,.22),5,.18,(.84,.92,1)),('Rim',(.03,-.21,.16),5,.13,(1,1,1))]:
+    for name,loc,power,size,color in [('Key',(-.18,.24,.36),13,.24,(1,.96,.91)),('Fill',(.24,.08,.22),7,.22,(.91,.96,1)),('Rim',(.03,-.21,.16),9,.16,(1,1,1))]:
         d=bpy.data.lights.new(name,'AREA');d.energy=power;d.shape='DISK';d.size=size;d.color=color;o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=loc;aim(o)
     d=bpy.data.cameras.new('Rear studio');cam=bpy.data.objects.new('Rear studio',d);scene.collection.objects.link(cam);cam.location=(.10,-.075,.47);aim(cam);d.type='ORTHO';d.ortho_scale=.215;scene.camera=cam
     scene.world=bpy.data.worlds.new('Studio World') if scene.world is None else scene.world;scene.world.color=(.12,.12,.12);scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.device='CPU';scene.cycles.use_denoising=True;scene.render.resolution_x=1200;scene.render.resolution_y=1500;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.film_transparent=True
@@ -125,10 +246,10 @@ def studio(scene):
 def build(a,out):
     bpy.ops.wm.read_factory_settings(use_empty=True);scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene.unit_settings.length_unit='MILLIMETERS'
     colors={'silver':((.63,.65,.66,1),(.77,.79,.80,1)),'blue':((.075,.12,.19,1),(.13,.19,.28,1)),'orange':((.78,.20,.045,1),(.87,.32,.085,1))};metal_col,back_col=colors[a.color]
-    frame=material('Anodized aluminum',metal_col,.78,.32,.15);back=material('Rear satin panel',back_col,.17,.37,.19);glass=material('Front black glass',(.009,.013,.018,1),.25,.18,.45);ring=material('Camera ring',metal_col,.85,.24,.18);dark=material('Optical black',(.007,.009,.014,1),.5,.26);optic=material('Lens coated glass',(.012,.027,.055,1),.44,.14,.5);flash=material('Flash diffuser',(.95,.87,.66,1),0,.4);sensor=material('LiDAR dark glass',(.014,.018,.023,1),.3,.20);mark=material('Original logo',tuple(max(.01,v*.52) for v in back_col[:3])+(1,),.55,.28);vinyl=material('Vinyl_Artwork',(.13,.27,.46,1),0,.42,.12)
+    frame=material('Anodized aluminum',metal_col,.78,.32,.15);back=material('Rear satin panel',back_col,.17,.37,.19);glass=material('Front black glass',(.009,.013,.018,1),.25,.18,.45);ring=material('Camera ring',metal_col,.9,.20,.22);dark=material('Optical black',(.007,.009,.014,1),.5,.26);optic=material('Lens coated glass',(.012,.027,.055,1),.44,.14,.5);flash=material('Flash diffuser',(.95,.87,.66,1),0,.4);sensor=material('LiDAR dark glass',(.014,.018,.023,1),.3,.20);mark=material('Original logo',tuple(max(.01,v*.52) for v in back_col[:3])+(1,),.55,.28);vinyl=material('Vinyl_Artwork',(.13,.27,.46,1),0,.36,.24)
     if a.image:
         tex=vinyl.node_tree.nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(Path(a.image).resolve()));tex.image.pack();vinyl.node_tree.links.new(tex.outputs['Color'],vinyl.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
-    slab('Body_Aluminum',(0,0,W,H,BODY_RADIUS),.12,T,1.20,frame)
+    body=slab('Body_Aluminum',(0,0,W,H,BODY_RADIUS),.12,T,BACK_BEVEL,frame)
     slab('Front_Glass',(1.15,1.15,W-2.3,H-2.3,BODY_RADIUS-1.15),0,.24,.12,glass)
     # Wide raised housings have a separate lower rear inset; other models use a continuous panel.
     rear_y=PLATE[1]+PLATE[3]+GAP+2 if PLATE and MODEL['style'].startswith('wide') else 1.25
@@ -148,6 +269,7 @@ def build(a,out):
         cylinder(f'Camera_{idx}_BlackBezel',x,y,r*.92,top-.07,top-.012,dark,.015)
         cylinder(f'Camera_{idx}_LensGlass',x,y,r*.83,top-.04,top,optic,.015)
         cylinder(f'Camera_{idx}_InnerOptics',x,y,r*.42,top-.013,top+.006,dark,.005)
+        cylinder(f'Camera_{idx}_OpticalReflection',x-r*.10,y-r*.12,r*.19,top+.006,top+.017,optic,.004)
     def on_plate(x,y):
         if not PLATE:return False
         px,py,pw,ph,pr=PLATE
@@ -156,15 +278,13 @@ def build(a,out):
     for kind,x,y,r in SENSORS:
         sz=z if on_plate(x,y) else T
         cylinder(kind+'_'+str(x),x,y,r,sz-.03,sz+.04,flash if kind in ('flash','dualflash') else sensor,.02)
-    # Side controls are representative, not certified coordinates.
-    legacy=MODEL['style'] in ('single5','single5c','single5s')
-    for name,side,y,length in [('Mute_Action',-1,H*.21,5),('VolumeUp',-1,H*.30,8),('VolumeDown',-1,H*.39,8),('Power',1,H*.34,12)]:
-        if name=='Power' and legacy:
-            slab(name,(W*.65,-.35,9,.65,.30),T*.25,T*.75,.20,frame);continue
-        x=-.30 if side<0 else W-.30;slab(name,(x,y-length/2,.6,length,.3),T*.25,T*.75,.2,frame)
+    side_cuts,body_cuts=side_details(frame,dark,glass)
+    combined=join_cutters(body_cuts)
+    if combined:difference(body,combined)
     for idx,shape in enumerate(logo_shapes()):polygon_prism(f'Original_Logo_{idx}',shape,T+.016,T+.03,mark)
-    # Separate adhesive meshes. The 1.5 mm transition is bare at all times.
-    v=slab('Vinyl_Back',(1.3,1.3,W-2.6,H-2.6,BODY_RADIUS-1.3),T+.035,T+.210,.018,vinyl)
+    v=wrap_shell(vinyl)
+    combined=join_cutters(side_cuts)
+    if combined:difference(v,combined)
     if PLATE:difference(v,slab('Camera_gap_cutter',expanded(PLATE,GAP),T-.5,T+.6,.001))
     if not PLATE:
         for x,y,r in CAMERAS:
@@ -173,15 +293,15 @@ def build(a,out):
     for _,x,y,r in SENSORS:
         if not on_plate(x,y):difference(v,cylinder('Rear_sensor_cutter',x,y,r+.15,T-.5,T+.6,None,.001))
     for i,shape in enumerate(logo_shapes()):
-        difference(v,polygon_prism('Logo_cutter',shape,T-.5,T+.6));insert=polygon_prism(f'Vinyl_Logo_Insert_{i}',shape,T+.035,T+.210,vinyl);uv(insert);insert['purpose']='Toggle visibility to cover/uncover original logo';insert.hide_render=a.logo_cutout;insert.hide_set(a.logo_cutout)
+        difference(v,polygon_prism('Logo_cutter',shape,T-.5,T+.6));insert=polygon_prism(f'Vinyl_Logo_Insert_{i}',shape,T+SKIN_CLEARANCE,T+SKIN_CLEARANCE+VINYL_THICKNESS,vinyl);uv(insert);insert['purpose']='Toggle visibility to cover/uncover original logo';insert.hide_render=a.logo_cutout;insert.hide_set(a.logo_cutout)
     uv(v)
     if PLATE:
-        p=slab('Vinyl_Camera',PLATE,z+.045,z+.220,.018,vinyl)
+        p=slab('Vinyl_Camera',PLATE,z+.035,z+.035+VINYL_THICKNESS,.018,vinyl)
         for x,y,r in CAMERAS+[(x,y,r) for _,x,y,r in SENSORS if on_plate(x,y)]:difference(p,cylinder('Hardware_cutter',x,y,r+.15,z-.7,z+.8,None,.001))
         uv(p);p.hide_render=a.back_only;p.hide_set(a.back_only);p['purpose']='Toggle for rear-only wrapping'
     meshes=[o for o in scene.objects if o.type=='MESH'];
     for o in meshes:scale_to_m(o)
-    scene['drawing']=SOURCE;scene['camera_gap_mm']=GAP;scene['warning']='Preview only; undimensioned plateau outline and radii estimated, not for cutting.'
+    scene['drawing']=SOURCE;scene['camera_gap_mm']=GAP;scene['vinyl_thickness_mm']=VINYL_THICKNESS;scene['wrap_margin_mm']=WRAP_MARGIN;scene['warning']='Preview only; undimensioned plateau outline and radii estimated, not for cutting.'
     studio(scene);scene.cycles.samples=max(1,min(a.samples,128));scene.render.resolution_percentage=max(10,min(a.resolution_percent,100));out.mkdir(parents=True,exist_ok=True)
     # Save a complete editable scene. Export all visible phone meshes only.
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'phone.blend'))
@@ -190,7 +310,7 @@ def build(a,out):
         if not o.hide_get():o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/'phone.glb'),export_format='GLB',use_selection=True,export_apply=True,export_extras=True)
     if a.render:scene.render.filepath=str(out/'preview.png');bpy.ops.render.render(write_still=True)
-    info={'model':MODEL['name'],'slug':MODEL['slug'],'source_status':MODEL['source_status'],'has_plate':bool(PLATE),'camera_count':len(CAMERAS),'width_mm':W,'height_mm':H,'body_mm':T,'plateau_rise_mm':RISE,'lens_rise_mm':GLASS_RISE,'camera_gap_mm':GAP,'logo_mm':LOGO,'plateau_estimate_mm':PLATE,'source':SOURCE,'logo_cutout':a.logo_cutout,'back_only':a.back_only,'color':a.color,'meshes':len(meshes),'status':'Preview geometry; not certified for production cutting.'};(out/'model_info.json').write_text(json.dumps(info,indent=2),encoding='utf-8')
+    info={'model':MODEL['name'],'slug':MODEL['slug'],'source_status':MODEL['source_status'],'has_plate':bool(PLATE),'camera_count':len(CAMERAS),'width_mm':W,'height_mm':H,'body_mm':T,'plateau_rise_mm':RISE,'lens_rise_mm':GLASS_RISE,'camera_gap_mm':GAP,'vinyl_thickness_mm':VINYL_THICKNESS,'wrap_margin_mm':WRAP_MARGIN,'logo_mm':LOGO,'plateau_estimate_mm':PLATE,'source':SOURCE,'logo_cutout':a.logo_cutout,'back_only':a.back_only,'color':a.color,'meshes':len(meshes),'status':'Preview geometry; not certified for production cutting.'};(out/'model_info.json').write_text(json.dumps(info,indent=2),encoding='utf-8')
     print('AloeStore: exported',out)
 
 if __name__=='__main__':

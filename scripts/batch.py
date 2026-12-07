@@ -8,7 +8,7 @@ keys=list(catalog()); chosen=[a.model] if a.batch=='pilot' else keys[int(a.batch
 assert chosen
 for key in chosen:
     root=Path(a.output).resolve()/key;root.mkdir(parents=True,exist_ok=True)
-    cmd=[a.blender,'--background','--factory-startup','--threads','4','--python-exit-code','1','--python',str(Path(__file__).with_name('build_phone.py')),'--','--model',key,'--out',str(root),'--samples','16','--resolution-percent','55']
+    cmd=[a.blender,'--background','--factory-startup','--threads','4','--python-exit-code','1','--python',str(Path(__file__).with_name('build_phone.py')),'--','--model',key,'--out',str(root),'--samples','32','--resolution-percent','75']
     if a.render:cmd+=['--render']
-    subprocess.run(cmd,check=True,timeout=210)
+    subprocess.run(cmd,check=True,timeout=480)
     check(root,key,a.render)
