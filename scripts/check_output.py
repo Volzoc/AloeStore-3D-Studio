@@ -11,6 +11,7 @@ def check(root,key,render=False):
     assert magic==b'glTF' and version==2 and size==len(b)
     length,typ=struct.unpack_from('<I4s',b,12);assert typ==b'JSON' and length<=len(b)-20
     j=json.loads(b[20:20+length]);names={n.get('name') for n in j['nodes'] if 'mesh' in n}
+    materials={m.get('name') for m in j.get('materials',[])};assert 'Vinyl_Cut_Edge' in materials, 'Missing physical cut edge material'
     expected={'Body_Aluminum','Vinyl_Back','Vinyl_Logo_Insert_0','Vinyl_Logo_Insert_1'}
     if m['plate']:expected|={'Camera_Plateau','Vinyl_Camera'}
     expected|={f'Camera_{i}_LensGlass' for i in range(1,len(m['cameras'])+1)}

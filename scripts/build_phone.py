@@ -77,31 +77,43 @@ def active(o):
 
 def difference(o,cutter):
     active(o);m=o.modifiers.new('Precision opening','BOOLEAN');m.operation='DIFFERENCE';m.solver='EXACT';m.object=cutter
+    # A cut through the vinyl exposes the actual substrate, not another print surface.
+    if o.name.startswith('Vinyl_') and len(o.data.materials)>1:
+        cutter.data.materials.clear();cutter.data.materials.append(o.data.materials[1])
+        for p in cutter.data.polygons:p.material_index=0
+        m.material_mode='TRANSFER'
     bpy.ops.object.modifier_apply(modifier=m.name);bpy.data.objects.remove(cutter,do_unlink=True)
 
 def uv(o):
-    layer=o.data.uv_layers.new(name='Shared rear and wrap artwork UV')
+    layer=o.data.uv_layers.new(name='Continuous developed artwork UV')
+    # Develop the quarter-round transition by its neutral-surface arc length.
+    # Preserve the planar back coordinates and use physical millimetres on
+    # the straight side. No opacity, colour mask, or duplicated edge pixels.
+    rb=BACK_BEVEL+SKIN_CLEARANCE+VINYL_THICKNESS/2
+    flat_x=W/2-BACK_BEVEL;flat_y=H/2-BACK_BEVEL
+    cr=BODY_RADIUS-BACK_BEVEL
     for p in o.data.polygons:
         for i in p.loop_indices:
             v=o.data.vertices[o.data.loops[i].vertex_index].co
             x,y=v.x,v.y
-            if o.name=='Vinyl_Back':
-                # Extend rear print along the surface arc rather than projecting
-                # a flat image onto the vertical sides. The inner and outer
-                # shell use the same artwork coordinate system.
-                bx,by=W/2-BACK_BEVEL,H/2-BACK_BEVEL
-                cr=BODY_RADIUS-BACK_BEVEL
-                cx=max(-bx+cr,min(bx-cr,x));cy=max(-by+cr,min(by-cr,y))
-                dx,dy=x-cx,y-cy;length=math.hypot(dx,dy)
-                if length>cr+1e-6:
-                    nx,ny=dx/length,dy/length
-                    theta=math.atan2(max(0,length-cr),max(0,v.z-(T-BACK_BEVEL)))
-                    arc=(BACK_BEVEL+SKIN_CLEARANCE+VINYL_THICKNESS)*theta
-                    straight=max(0,T-BACK_BEVEL-v.z)
-                    x=cx+nx*(cr+arc+straight);y=cy+ny*(cr+arc+straight)
+            if o.name=='Vinyl_Back' and v.z<T+SKIN_CLEARANCE-1e-5:
+                cx=max(-flat_x+cr,min(flat_x-cr,x))
+                cy=max(-flat_y+cr,min(flat_y-cr,y))
+                dx,dy=x-cx,y-cy
+                d=math.hypot(dx,dy)
+                if d>1e-7 and d>cr-1e-5:
+                    nx,ny=dx/d,dy/d
+                    # Derive the angle from the true local radial offset and height,
+                    # independent of whether this is the outer or inner surface.
+                    radial=max(0,d-cr)
+                    height=max(0,v.z-(T-BACK_BEVEL))
+                    theta=math.atan2(radial,height)
+                    side=max(0,T-BACK_BEVEL-v.z)
+                    developed=rb*theta+side
+                    x=cx+nx*(cr+developed);y=cy+ny*(cr+developed)
             layer.data[i].uv=(x/(W+2*WRAP_MARGIN)+.5,y/(H+2*WRAP_MARGIN)+.5)
 
-def wrap_shell(mat):
+def wrap_shell(mat,edge):
     # Closed manifold: outer surface, inner surface, and lower termination rim.
     # Separate offset surfaces retain a physical 0.2 mm thickness across
     # both flat rear and quarter-circle transitions to the metal frame.
@@ -109,11 +121,11 @@ def wrap_shell(mat):
     bevel=BACK_BEVEL
     lower=1.20
     def rings(offset):
-        profile=[(lower,-offset),(T-bevel,-offset)]
-        for i in range(1,17):
-            a=math.pi/2*i/16
+        profile=[(lower+(T-bevel-lower)*i/12,-offset) for i in range(13)]
+        for i in range(1,25):
+            a=math.pi/2*i/24
             profile.append((T-bevel+(bevel+offset)*math.sin(a),bevel-(bevel+offset)*math.cos(a)))
-        return [[(x,y,z) for x,y in rr(box,d,32)] for z,d in profile]
+        return [[(x,y,z) for x,y in rr(box,d,48)] for z,d in profile]
     outer=rings(SKIN_CLEARANCE+VINYL_THICKNESS)
     inner=rings(SKIN_CLEARANCE)
     n=len(outer[0]);count=len(outer);offset=n*count
@@ -128,6 +140,9 @@ def wrap_shell(mat):
     for i in range(n):
         j=(i+1)%n;faces.append((i,offset+i,offset+j,j))
     o=mesh_obj('Vinyl_Back',verts,faces,mat,True)
+    o.data.materials.append(edge)
+    # The underside termination rim is a real 0.2mm cross-section.
+    for p in list(o.data.polygons)[-n:]:p.material_index=1;p.use_smooth=False
     o['thickness_mm']=VINYL_THICKNESS;o['wrap_margin_mm']=WRAP_MARGIN
     return o
 
@@ -236,17 +251,18 @@ def scale_to_m(o):
 
 def studio(scene):
     def aim(obj,target=(0,0,.005)):obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
-    for name,loc,power,size,color in [('Key',(-.18,.24,.36),13,.24,(1,.96,.91)),('Fill',(.24,.08,.22),7,.22,(.91,.96,1)),('Rim',(.03,-.21,.16),9,.16,(1,1,1))]:
+    for name,loc,power,size,color in [('Key',(-.18,.24,.36),13,.24,(1,.96,.91)),('Fill',(.24,.08,.22),7,.22,(.91,.96,1)),('Rim',(.03,-.21,.16),9,.16,(1,1,1)),('Bottom softbox',(0,-.24,-.025),8,.19,(.96,.98,1)),('Side bounce',(.24,-.12,-.02),4,.20,(1,1,1))]:
         d=bpy.data.lights.new(name,'AREA');d.energy=power;d.shape='DISK';d.size=size;d.color=color;o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=loc;aim(o)
     d=bpy.data.cameras.new('Rear studio');cam=bpy.data.objects.new('Rear studio',d);scene.collection.objects.link(cam);cam.location=(.10,-.075,.47);aim(cam);d.type='ORTHO';d.ortho_scale=.215;scene.camera=cam
-    scene.world=bpy.data.worlds.new('Studio World') if scene.world is None else scene.world;scene.world.color=(.12,.12,.12);scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.device='CPU';scene.cycles.use_denoising=True;scene.render.resolution_x=1200;scene.render.resolution_y=1500;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.film_transparent=True
+    scene.world=bpy.data.worlds.new('Studio World') if scene.world is None else scene.world;scene.world.color=(.20,.20,.20);scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.device='CPU';scene.cycles.use_denoising=True;scene.render.resolution_x=1200;scene.render.resolution_y=1500;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.film_transparent=True
     try:scene.view_settings.view_transform='AgX'
     except:pass
 
 def build(a,out):
     bpy.ops.wm.read_factory_settings(use_empty=True);scene=bpy.context.scene;scene.unit_settings.system='METRIC';scene.unit_settings.length_unit='MILLIMETERS'
     colors={'silver':((.63,.65,.66,1),(.77,.79,.80,1)),'blue':((.075,.12,.19,1),(.13,.19,.28,1)),'orange':((.78,.20,.045,1),(.87,.32,.085,1))};metal_col,back_col=colors[a.color]
-    frame=material('Anodized aluminum',metal_col,.78,.32,.15);back=material('Rear satin panel',back_col,.17,.37,.19);glass=material('Front black glass',(.009,.013,.018,1),.25,.18,.45);ring=material('Camera ring',metal_col,.9,.20,.22);dark=material('Optical black',(.007,.009,.014,1),.5,.26);optic=material('Lens coated glass',(.012,.027,.055,1),.44,.14,.5);flash=material('Flash diffuser',(.95,.87,.66,1),0,.4);sensor=material('LiDAR dark glass',(.014,.018,.023,1),.3,.20);mark=material('Original logo',tuple(max(.01,v*.52) for v in back_col[:3])+(1,),.55,.28);vinyl=material('Vinyl_Artwork',(.13,.27,.46,1),0,.36,.24)
+    frame=material('Anodized aluminum',metal_col,.78,.32,.15);back=material('Rear satin panel',back_col,.17,.37,.19);glass=material('Front black glass',(.009,.013,.018,1),.25,.18,.45);ring=material('Camera ring',metal_col,.9,.20,.22);dark=material('Optical black',(.007,.009,.014,1),.5,.26);optic=material('Lens coated glass',(.012,.027,.055,1),.44,.14,.5);flash=material('Flash diffuser',(.95,.87,.66,1),0,.4);sensor=material('LiDAR dark glass',(.014,.018,.023,1),.3,.20);mark=material('Original logo',tuple(max(.01,v*.52) for v in back_col[:3])+(1,),.55,.28);vinyl=material('Vinyl_Artwork',(.13,.27,.46,1),0,.39,.16)
+    edge=material('Vinyl_Cut_Edge',(.52,.54,.55,1),0,.52,.08)
     if a.image:
         tex=vinyl.node_tree.nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(Path(a.image).resolve()));tex.image.pack();vinyl.node_tree.links.new(tex.outputs['Color'],vinyl.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
     body=slab('Body_Aluminum',(0,0,W,H,BODY_RADIUS),.12,T,BACK_BEVEL,frame)
@@ -282,7 +298,7 @@ def build(a,out):
     combined=join_cutters(body_cuts)
     if combined:difference(body,combined)
     for idx,shape in enumerate(logo_shapes()):polygon_prism(f'Original_Logo_{idx}',shape,T+.016,T+.03,mark)
-    v=wrap_shell(vinyl)
+    v=wrap_shell(vinyl,edge)
     combined=join_cutters(side_cuts)
     if combined:difference(v,combined)
     if PLATE:difference(v,slab('Camera_gap_cutter',expanded(PLATE,GAP),T-.5,T+.6,.001))
@@ -297,6 +313,9 @@ def build(a,out):
     uv(v)
     if PLATE:
         p=slab('Vinyl_Camera',PLATE,z+.035,z+.035+VINYL_THICKNESS,.018,vinyl)
+        p.data.materials.append(edge)
+        for face in p.data.polygons:
+            if abs(face.normal.z)<.40:face.material_index=1
         for x,y,r in CAMERAS+[(x,y,r) for _,x,y,r in SENSORS if on_plate(x,y)]:difference(p,cylinder('Hardware_cutter',x,y,r+.15,z-.7,z+.8,None,.001))
         uv(p);p.hide_render=a.back_only;p.hide_set(a.back_only);p['purpose']='Toggle for rear-only wrapping'
     meshes=[o for o in scene.objects if o.type=='MESH'];
@@ -310,7 +329,7 @@ def build(a,out):
         if not o.hide_get():o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/'phone.glb'),export_format='GLB',use_selection=True,export_apply=True,export_extras=True)
     if a.render:scene.render.filepath=str(out/'preview.png');bpy.ops.render.render(write_still=True)
-    info={'model':MODEL['name'],'slug':MODEL['slug'],'source_status':MODEL['source_status'],'has_plate':bool(PLATE),'camera_count':len(CAMERAS),'width_mm':W,'height_mm':H,'body_mm':T,'plateau_rise_mm':RISE,'lens_rise_mm':GLASS_RISE,'camera_gap_mm':GAP,'vinyl_thickness_mm':VINYL_THICKNESS,'wrap_margin_mm':WRAP_MARGIN,'logo_mm':LOGO,'plateau_estimate_mm':PLATE,'source':SOURCE,'logo_cutout':a.logo_cutout,'back_only':a.back_only,'color':a.color,'meshes':len(meshes),'status':'Preview geometry; not certified for production cutting.'};(out/'model_info.json').write_text(json.dumps(info,indent=2),encoding='utf-8')
+    info={'model':MODEL['name'],'slug':MODEL['slug'],'source_status':MODEL['source_status'],'has_plate':bool(PLATE),'camera_count':len(CAMERAS),'width_mm':W,'height_mm':H,'body_mm':T,'plateau_rise_mm':RISE,'lens_rise_mm':GLASS_RISE,'camera_gap_mm':GAP,'vinyl_thickness_mm':VINYL_THICKNESS,'wrap_margin_mm':WRAP_MARGIN,'vinyl_edge_material':'Vinyl_Cut_Edge','logo_mm':LOGO,'plateau_estimate_mm':PLATE,'source':SOURCE,'logo_cutout':a.logo_cutout,'back_only':a.back_only,'color':a.color,'meshes':len(meshes),'status':'Preview geometry; not certified for production cutting.'};(out/'model_info.json').write_text(json.dumps(info,indent=2),encoding='utf-8')
     print('AloeStore: exported',out)
 
 if __name__=='__main__':
