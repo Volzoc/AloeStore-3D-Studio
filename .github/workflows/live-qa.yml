@@ -48,13 +48,13 @@ jobs:
               url='https://aloestore.by/skin-editor.html'
               for _ in range(30):
                   page.goto(url+'?qa='+str(time.time_ns()),wait_until='domcontentloaded',timeout=45000)
-                  if page.locator('script[src*="skin-editor.js?v=18"]').count():break
+                  if page.locator('script[src*="skin-editor.js?v=19"]').count():break
                   time.sleep(10)
-              assert page.locator('script[src*="skin-editor.js?v=18"]').count(),'Production update not live'
+              assert page.locator('script[src*="skin-editor.js?v=19"]').count(),'Production update not live'
               page.wait_for_function("document.querySelectorAll('#model option').length===50",timeout=30000)
               expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
               manifest=context.request.get('https://aloestore.by/skin-3d/catalog-v1/manifest.json',timeout=30000)
-              assert manifest.ok and len(manifest.json())==48
+              assert manifest.ok and len(manifest.json())==48, (manifest.status,manifest.text()[:200])
               config=context.request.get('https://aloestore.by/api/skin-editor',timeout=30000)
               assert config.ok and config.json()['service'] and config.json()['stores'],'Ordering configuration unavailable'
               options=page.locator('#model option').evaluate_all("(opts)=>opts.filter(o=>o.value!=='other').map(o=>({value:o.value,name:o.textContent}))")
@@ -63,7 +63,11 @@ jobs:
               for opt in options[group*7:group*7+7]:
                   try:
                       name=opt['name'];print('TEST',name,flush=True)
+                      no_plate={'iPhone 17e','iPhone 16e','iPhone SE (2022)','iPhone SE (2020)','iPhone XR','iPhone 8','iPhone 7','iPhone SE (2016)','iPhone 6s Plus','iPhone 6s','iPhone 6 Plus','iPhone 6','iPhone 5s','iPhone 5c','iPhone 5'}
+                      has_plate=name not in no_plate
+                      page.locator('#model').select_option(next(o['value'] for o in options if o['name']=='iPhone XR'))
                       page.locator('#model').select_option(opt['value'])
+                      expect(page.locator('#coverage')).to_have_value('plateau' if has_plate else 'back')
                       expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
                       expect(page.locator('#logo-cutout')).to_be_checked()
                       page.locator('#file').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
@@ -74,6 +78,7 @@ jobs:
                       expect(canvas).to_be_visible()
                       slug=re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')
                       assert any(('.glb' in u and slug in u and s==200 and u.startswith('https://aloestore.by/')) for u,s in responses),str(responses[-5:])
+                      expect(page.locator('#pilot-scene')).to_have_attribute('data-camera-vinyl','covered' if has_plate else 'not-applicable')
                       before=canvas.screenshot(path=str(out/(slug+'-skin.png')))
                       page.locator('#logo-cutout').uncheck()
                       after=canvas.screenshot()
@@ -84,9 +89,13 @@ jobs:
                       page.locator('#reset').click()
                       colors=page.locator('#color option').count()
                       if colors>1:page.locator('#color').select_option(index=1)
-                      if not page.locator('#coverage option').first.is_disabled():
+                      if has_plate:
+                          covered=canvas.screenshot()
                           page.locator('#coverage').select_option('back')
+                          expect(page.locator('#pilot-scene')).to_have_attribute('data-camera-vinyl','uncovered')
+                          assert canvas.screenshot()!=covered,'Camera vinyl toggle did not change render'
                           page.locator('#coverage').select_option('plateau')
+                          expect(page.locator('#pilot-scene')).to_have_attribute('data-camera-vinyl','covered')
                       page.locator('#pilot-toggle').click()
                       expect(page.locator('#phone')).to_be_visible()
                       assert not errors,errors
