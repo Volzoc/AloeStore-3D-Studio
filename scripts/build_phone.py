@@ -113,6 +113,30 @@ def uv(o):
                     x=cx+nx*(cr+developed);y=cy+ny*(cr+developed)
             layer.data[i].uv=(x/(W+2*WRAP_MARGIN)+.5,y/(H+2*WRAP_MARGIN)+.5)
 
+def uniform_side_normals(o, planes):
+    """Keep the long flat metal/vinyl rails optically planar after booleans.
+
+    The many wrap rings and opening polygons otherwise interpolate normals
+    across the width of the side, producing a false longitudinal groove.
+    Do not touch the curved shoulders or the vertical cut walls.
+    Coordinates are still in millimetres here.
+    """
+    mesh=o.data
+    mesh.update()
+    normals=[(0.0,0.0,0.0)]*len(mesh.loops)
+    count=0
+    for p in mesh.polygons:
+        for x,sign in planes:
+            if abs(p.normal.x-sign)<1e-4 and all(abs(mesh.vertices[i].co.x-x)<1e-4 for i in p.vertices):
+                p.use_smooth=True
+                for i in p.loop_indices:normals[i]=(float(sign),0.0,0.0)
+                count+=1
+                break
+    if not count:raise RuntimeError('Missing planar side faces: '+o.name)
+    mesh.normals_split_custom_set(normals)
+    mesh.update()
+    print('AloeStore: planar rail faces',o.name,count)
+
 def wrap_shell(mat,edge):
     # Closed manifold: outer surface, inner surface, and lower termination rim.
     # Separate offset surfaces retain a physical 0.2 mm thickness across
@@ -197,15 +221,10 @@ def side_details(frame,dark,glass):
         kl,kw=(25.0,8.4) if name=='CameraControl' and pilot else (length+.9,width+.9)
         cutters.append(capsule('Button_keepout',axis,c,kl,kw,3.0))
     if pilot:
-        # Physical SIM tray: a flush metal insert and a fine perimeter line.
-        # Keep the actual vinyl opening, but do not model a recessed tray.
         c=(W/2,H/2-127.60,T/2)
-        capsule('SIM_Tray_Seam','X',(W/2+.005,c[1],c[2]),16.10,2.56,.010,dark)
-        capsule('SIM_Tray','X',(W/2+.015,c[1],c[2]),15.98,2.44,.010,frame)
-        # Fine eject-pin detail on the tray surface, not an extra frame recess.
-        capsule('SIM_Eject_Pin','X',(W/2+.021,c[1]-6.0,c[2]),.64,.64,.002,dark)
-        # Opening follows the real tray perimeter with minimal clearance.
-        cutters.append(capsule('SIM_keepout','X',c,16.30,2.76,2))
+        capsule('SIM_Tray_Seam','X',c,16.10,2.56,.09,dark)
+        capsule('SIM_Tray','X',(W/2+.055,c[1],c[2]),15.85,2.32,.035,frame)
+        cutters.append(capsule('SIM_keepout','X',c,16.8,3.0,2))
     # Bottom edge openings. Connector dimensions and speaker diameters
     # for the pilot follow drawing; per-hole positions are representative.
     portwidth=9.0 if pilot else (8.5 if MODEL['style'] in ('wide17','wide18','pill17','pill16','triple16','triple15','triple15max','diag15','air','singleE') else 7.0)
@@ -315,6 +334,11 @@ def build(a,out):
         if not on_plate(x,y):difference(v,cylinder('Rear_sensor_cutter',x,y,r+.15,T-.5,T+.6,None,.001))
     for i,shape in enumerate(logo_shapes()):
         difference(v,polygon_prism('Logo_cutter',shape,T-.5,T+.6));insert=polygon_prism(f'Vinyl_Logo_Insert_{i}',shape,T+SKIN_CLEARANCE,T+SKIN_CLEARANCE+VINYL_THICKNESS,vinyl);uv(insert);insert['purpose']='Toggle visibility to cover/uncover original logo';insert.hide_render=a.logo_cutout;insert.hide_set(a.logo_cutout)
+    if MODEL['slug']=='iphone-17-pro-max':
+        uniform_side_normals(body,[(W/2,1),(-W/2,-1)])
+        outer=W/2+SKIN_CLEARANCE+VINYL_THICKNESS
+        inner=W/2+SKIN_CLEARANCE
+        uniform_side_normals(v,[(outer,1),(-outer,-1),(inner,-1),(-inner,1)])
     uv(v)
     if PLATE:
         p=slab('Vinyl_Camera',PLATE,z+.035,z+.035+VINYL_THICKNESS,.018,vinyl)
