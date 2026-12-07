@@ -60,7 +60,11 @@ jobs:
           if ! curl --fail --location --retry 2 --max-time 240 "$base/$archive" -o "$RUNNER_TEMP/$archive"; then
             curl --fail --location --retry 2 --max-time 240 "https://mirrors.dotsrc.org/blender/release/Blender4.5/$archive" -o "$RUNNER_TEMP/$archive"
           fi
-          curl --fail --location --retry 3 "$base/blender-${version}.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          checksum="blender-${version}.sha256"
+          if ! curl --fail --location --retry 3 "$base/$checksum" -o "$RUNNER_TEMP/blender.sha256"; then
+            curl --fail --location --retry 3 "https://mirrors.dotsrc.org/blender/release/Blender4.5/$checksum" -o "$RUNNER_TEMP/blender.sha256" ||
+            curl --fail --location --retry 3 "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.5/$checksum" -o "$RUNNER_TEMP/blender.sha256"
+          fi
           cd "$RUNNER_TEMP"
           grep -F "$archive" blender.sha256 | sha256sum --check --strict
           mkdir -p "$RUNNER_TEMP/blender"
