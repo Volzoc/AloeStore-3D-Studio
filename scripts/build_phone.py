@@ -196,11 +196,8 @@ def side_details(frame,dark,glass):
         # adopt conservative thin-case 25 x 8.4 mm clearance on pilot.
         kl,kw=(25.0,8.4) if name=='CameraControl' and pilot else (length+.9,width+.9)
         cutters.append(capsule('Button_keepout',axis,c,kl,kw,3.0))
-    if pilot:
-        c=(W/2,H/2-127.60,T/2)
-        capsule('SIM_Tray_Seam','X',c,16.10,2.56,.09,dark)
-        capsule('SIM_Tray','X',(W/2+.055,c[1],c[2]),15.85,2.32,.035,frame)
-        cutters.append(capsule('SIM_keepout','X',c,16.8,3.0,2))
+    # Pilot uses a continuous eSIM-style side rail: no SIM tray, seam or
+    # vinyl keepout on the volume-button side. Keep genuine control openings.
     # Bottom edge openings. Connector dimensions and speaker diameters
     # for the pilot follow drawing; per-hole positions are representative.
     portwidth=9.0 if pilot else (8.5 if MODEL['style'] in ('wide17','wide18','pill17','pill16','triple16','triple15','triple15max','diag15','air','singleE') else 7.0)
