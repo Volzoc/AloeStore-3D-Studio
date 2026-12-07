@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: aloe-3d-${{ github.ref }}
   cancel-in-progress: true
@@ -30,7 +30,7 @@ jobs:
     steps:
       - id: matrix
         env:
-          SCOPE: ${{ inputs.scope || 'pilot' }}
+          SCOPE: ${{ inputs.scope || 'all' }}
         run: |
           if [ "$SCOPE" = all ]; then
             echo 'batches=["0","1","2","3","4","5","6"]' >> "$GITHUB_OUTPUT"
@@ -41,11 +41,11 @@ jobs:
     needs: plan
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         batch: ${{ fromJSON(needs.plan.outputs.batches) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - name: Validate catalog
@@ -69,7 +69,7 @@ jobs:
       - name: Generate models and verify outputs
         env:
           BATCH: ${{ matrix.batch }}
-          RENDER_ALL: ${{ inputs.render_all || false }}
+          RENDER_ALL: ${{ inputs.render_all || github.event_name == 'push' }}
         run: |
           set -euo pipefail
           blender --version
@@ -82,3 +82,46 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 3
+
+  publish-models:
+    if: ${{ github.event_name == 'push' || inputs.scope == 'all' }}
+    needs: generate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aloe-3d-*
+          merge-multiple: true
+          path: collected
+      - name: Verify full catalog and publish versioned GLBs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys, pathlib, json, shutil, hashlib
+          sys.path.insert(0,'scripts')
+          from catalog import catalog
+          from check_output import check
+          dest=pathlib.Path('generated/catalog-v1')
+          dest.mkdir(parents=True,exist_ok=True)
+          manifest={}
+          for slug,m in catalog().items():
+              root=pathlib.Path('collected')/slug
+              check(root,slug,(root/'preview.png').exists())
+              if slug=='iphone-17-pro-max': continue
+              src=root/'phone.glb'
+              digest=hashlib.sha256(src.read_bytes()).hexdigest()[:16]
+              name=slug+'-'+digest+'.glb'
+              shutil.copyfile(src,dest/name)
+              manifest[slug]={'file':name,'name':m['name'],'source_status':m['source_status']}
+              shutil.copyfile(root/'model_info.json',dest/(slug+'.json'))
+          assert len(manifest)==48
+          (dest/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add generated/catalog-v1/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish verified catalog GLB assets"
+          git push origin HEAD:main
