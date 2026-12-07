@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 15 Pro Max",
+  "slug": "iphone-15-pro-max",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 3,
+  "width_mm": 76.73,
+  "height_mm": 159.86,
+  "body_mm": 8.25,
+  "plateau_rise_mm": 2.05,
+  "lens_rise_mm": 2.02,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    38.37,
+    78.2,
+    17.26,
+    21.2
+  ],
+  "plateau_estimate_mm": [
+    4.7,
+    4.7,
+    37.7,
+    38.18,
+    10
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 49,
+  "status": "Preview geometry; not certified for production cutting."
+}

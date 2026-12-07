@@ -1,0 +1,29 @@
+{
+  "model": "iPhone 6 Plus",
+  "slug": "iphone-6-plus",
+  "source_status": "preview_unverified",
+  "has_plate": false,
+  "camera_count": 1,
+  "width_mm": 77.8,
+  "height_mm": 158.1,
+  "body_mm": 7.1,
+  "plateau_rise_mm": 0,
+  "lens_rise_mm": 0.75,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    38.9,
+    50.0,
+    17.0,
+    20.9
+  ],
+  "plateau_estimate_mm": null,
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 37,
+  "status": "Preview geometry; not certified for production cutting."
+}

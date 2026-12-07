@@ -1,0 +1,242 @@
+{
+  "iphone-18-pro-max": {
+    "file": "iphone-18-pro-max-b24030178f333cf0.glb",
+    "name": "iPhone 18 Pro Max",
+    "source_status": "provisional"
+  },
+  "iphone-18-pro": {
+    "file": "iphone-18-pro-a798534fff7e4753.glb",
+    "name": "iPhone 18 Pro",
+    "source_status": "provisional"
+  },
+  "iphone-17-pro": {
+    "file": "iphone-17-pro-28588ed5ce98e161.glb",
+    "name": "iPhone 17 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-17": {
+    "file": "iphone-17-107f3a619b8538a5.glb",
+    "name": "iPhone 17",
+    "source_status": "preview_unverified"
+  },
+  "iphone-air": {
+    "file": "iphone-air-9a97978f1a5a4df6.glb",
+    "name": "iPhone Air",
+    "source_status": "preview_unverified"
+  },
+  "iphone-17e": {
+    "file": "iphone-17e-f83fa114fd1e414c.glb",
+    "name": "iPhone 17e",
+    "source_status": "preview_unverified"
+  },
+  "iphone-16-pro-max": {
+    "file": "iphone-16-pro-max-ecfcdafecfeb5782.glb",
+    "name": "iPhone 16 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-16-pro": {
+    "file": "iphone-16-pro-709aed459486d51d.glb",
+    "name": "iPhone 16 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-16-plus": {
+    "file": "iphone-16-plus-8e865cee0d9839c3.glb",
+    "name": "iPhone 16 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-16": {
+    "file": "iphone-16-efbacb3a2122c7a7.glb",
+    "name": "iPhone 16",
+    "source_status": "preview_unverified"
+  },
+  "iphone-16e": {
+    "file": "iphone-16e-f83fa114fd1e414c.glb",
+    "name": "iPhone 16e",
+    "source_status": "preview_unverified"
+  },
+  "iphone-15-pro-max": {
+    "file": "iphone-15-pro-max-17991928c8e27ff4.glb",
+    "name": "iPhone 15 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-15-pro": {
+    "file": "iphone-15-pro-3216fcf1997eac3a.glb",
+    "name": "iPhone 15 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-15-plus": {
+    "file": "iphone-15-plus-7cdad956f2a6020d.glb",
+    "name": "iPhone 15 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-15": {
+    "file": "iphone-15-0aa59b2067af0a9e.glb",
+    "name": "iPhone 15",
+    "source_status": "preview_unverified"
+  },
+  "iphone-14-pro-max": {
+    "file": "iphone-14-pro-max-9fa3e5b7a14d9398.glb",
+    "name": "iPhone 14 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-14-pro": {
+    "file": "iphone-14-pro-2c2ff2af62c30303.glb",
+    "name": "iPhone 14 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-14-plus": {
+    "file": "iphone-14-plus-466e04bdffeb9d49.glb",
+    "name": "iPhone 14 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-14": {
+    "file": "iphone-14-664b49d069f9547b.glb",
+    "name": "iPhone 14",
+    "source_status": "preview_unverified"
+  },
+  "iphone-13-pro-max": {
+    "file": "iphone-13-pro-max-32fef7b260f79d57.glb",
+    "name": "iPhone 13 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-13-pro": {
+    "file": "iphone-13-pro-ee154fc54b7638d1.glb",
+    "name": "iPhone 13 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-13": {
+    "file": "iphone-13-038810b81f462494.glb",
+    "name": "iPhone 13",
+    "source_status": "preview_unverified"
+  },
+  "iphone-13-mini": {
+    "file": "iphone-13-mini-c3bb41c4a6210900.glb",
+    "name": "iPhone 13 mini",
+    "source_status": "preview_unverified"
+  },
+  "iphone-12-pro-max": {
+    "file": "iphone-12-pro-max-84a979265901d92c.glb",
+    "name": "iPhone 12 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-12-pro": {
+    "file": "iphone-12-pro-c638ece1bfc8ac40.glb",
+    "name": "iPhone 12 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-12": {
+    "file": "iphone-12-ed02c6653431c48c.glb",
+    "name": "iPhone 12",
+    "source_status": "preview_unverified"
+  },
+  "iphone-12-mini": {
+    "file": "iphone-12-mini-9b896cfe4ee62c14.glb",
+    "name": "iPhone 12 mini",
+    "source_status": "preview_unverified"
+  },
+  "iphone-se-2022": {
+    "file": "iphone-se-2022-7a2169ce0e9647ed.glb",
+    "name": "iPhone SE (2022)",
+    "source_status": "preview_unverified"
+  },
+  "iphone-se-2020": {
+    "file": "iphone-se-2020-7a2169ce0e9647ed.glb",
+    "name": "iPhone SE (2020)",
+    "source_status": "preview_unverified"
+  },
+  "iphone-11-pro-max": {
+    "file": "iphone-11-pro-max-eb78ccc8fad00450.glb",
+    "name": "iPhone 11 Pro Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-11-pro": {
+    "file": "iphone-11-pro-252872be1b23cc5e.glb",
+    "name": "iPhone 11 Pro",
+    "source_status": "preview_unverified"
+  },
+  "iphone-11": {
+    "file": "iphone-11-c78d36769969ee3a.glb",
+    "name": "iPhone 11",
+    "source_status": "preview_unverified"
+  },
+  "iphone-xs-max": {
+    "file": "iphone-xs-max-b6064100a2081a27.glb",
+    "name": "iPhone XS Max",
+    "source_status": "preview_unverified"
+  },
+  "iphone-xs": {
+    "file": "iphone-xs-52b98a15fcb26ff3.glb",
+    "name": "iPhone XS",
+    "source_status": "preview_unverified"
+  },
+  "iphone-xr": {
+    "file": "iphone-xr-2d400a7d729d1fb5.glb",
+    "name": "iPhone XR",
+    "source_status": "preview_unverified"
+  },
+  "iphone-x": {
+    "file": "iphone-x-52b98a15fcb26ff3.glb",
+    "name": "iPhone X",
+    "source_status": "preview_unverified"
+  },
+  "iphone-8-plus": {
+    "file": "iphone-8-plus-ee523ebfee99f744.glb",
+    "name": "iPhone 8 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-8": {
+    "file": "iphone-8-d1d16a9615dac7c7.glb",
+    "name": "iPhone 8",
+    "source_status": "preview_unverified"
+  },
+  "iphone-7-plus": {
+    "file": "iphone-7-plus-187c1f4e1aaf64d3.glb",
+    "name": "iPhone 7 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-7": {
+    "file": "iphone-7-363527c83d4a8c11.glb",
+    "name": "iPhone 7",
+    "source_status": "preview_unverified"
+  },
+  "iphone-se-2016": {
+    "file": "iphone-se-2016-7a7a77beb4af310c.glb",
+    "name": "iPhone SE (2016)",
+    "source_status": "preview_unverified"
+  },
+  "iphone-6s-plus": {
+    "file": "iphone-6s-plus-6c19a26af15e12c9.glb",
+    "name": "iPhone 6s Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-6s": {
+    "file": "iphone-6s-fe1545f561e60182.glb",
+    "name": "iPhone 6s",
+    "source_status": "preview_unverified"
+  },
+  "iphone-6-plus": {
+    "file": "iphone-6-plus-7ff1a7a177bf1d0e.glb",
+    "name": "iPhone 6 Plus",
+    "source_status": "preview_unverified"
+  },
+  "iphone-6": {
+    "file": "iphone-6-2388ca5550e37c71.glb",
+    "name": "iPhone 6",
+    "source_status": "preview_unverified"
+  },
+  "iphone-5s": {
+    "file": "iphone-5s-7a7a77beb4af310c.glb",
+    "name": "iPhone 5s",
+    "source_status": "preview_unverified"
+  },
+  "iphone-5c": {
+    "file": "iphone-5c-ebfa2052b068be0f.glb",
+    "name": "iPhone 5c",
+    "source_status": "preview_unverified"
+  },
+  "iphone-5": {
+    "file": "iphone-5-23824d9cfcf22a95.glb",
+    "name": "iPhone 5",
+    "source_status": "preview_unverified"
+  }
+}

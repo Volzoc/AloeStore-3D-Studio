@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 11 Pro Max",
+  "slug": "iphone-11-pro-max",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 3,
+  "width_mm": 77.8,
+  "height_mm": 158.0,
+  "body_mm": 8.1,
+  "plateau_rise_mm": 0.8,
+  "lens_rise_mm": 0.8,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    38.9,
+    79.0,
+    17.0,
+    20.9
+  ],
+  "plateau_estimate_mm": [
+    3.5,
+    3.5,
+    28.5,
+    29.5,
+    7.5
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 48,
+  "status": "Preview geometry; not certified for production cutting."
+}

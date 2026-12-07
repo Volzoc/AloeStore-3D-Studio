@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 12 mini",
+  "slug": "iphone-12-mini",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 2,
+  "width_mm": 64.21,
+  "height_mm": 131.5,
+  "body_mm": 7.4,
+  "plateau_rise_mm": 0.73,
+  "lens_rise_mm": 0.78,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    32.11,
+    64.5,
+    14.3,
+    17.6
+  ],
+  "plateau_estimate_mm": [
+    3.61,
+    3.61,
+    25.21,
+    28.4,
+    8
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 43,
+  "status": "Preview geometry; not certified for production cutting."
+}

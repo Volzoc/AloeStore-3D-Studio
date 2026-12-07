@@ -1,0 +1,29 @@
+{
+  "model": "iPhone XR",
+  "slug": "iphone-xr",
+  "source_status": "preview_unverified",
+  "has_plate": false,
+  "camera_count": 1,
+  "width_mm": 75.7,
+  "height_mm": 150.9,
+  "body_mm": 8.3,
+  "plateau_rise_mm": 0,
+  "lens_rise_mm": 1.3,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    37.85,
+    49.0,
+    16.5,
+    20.3
+  ],
+  "plateau_estimate_mm": null,
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 36,
+  "status": "Preview geometry; not certified for production cutting."
+}

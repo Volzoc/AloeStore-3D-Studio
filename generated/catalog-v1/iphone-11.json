@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 11",
+  "slug": "iphone-11",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 2,
+  "width_mm": 75.7,
+  "height_mm": 150.9,
+  "body_mm": 8.3,
+  "plateau_rise_mm": 0.8,
+  "lens_rise_mm": 0.8,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    37.85,
+    75.45,
+    16.5,
+    20.3
+  ],
+  "plateau_estimate_mm": [
+    4,
+    4,
+    27.5,
+    29.5,
+    7.5
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 43,
+  "status": "Preview geometry; not certified for production cutting."
+}

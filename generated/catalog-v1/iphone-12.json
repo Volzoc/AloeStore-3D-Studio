@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 12",
+  "slug": "iphone-12",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 2,
+  "width_mm": 71.52,
+  "height_mm": 146.71,
+  "body_mm": 7.4,
+  "plateau_rise_mm": 0.73,
+  "lens_rise_mm": 0.78,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    35.76,
+    71.5,
+    15.75,
+    19.34
+  ],
+  "plateau_estimate_mm": [
+    5.37,
+    5.37,
+    26.82,
+    29,
+    8
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 43,
+  "status": "Preview geometry; not certified for production cutting."
+}

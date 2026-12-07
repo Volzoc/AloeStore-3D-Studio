@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 8 Plus",
+  "slug": "iphone-8-plus",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 2,
+  "width_mm": 78.1,
+  "height_mm": 158.4,
+  "body_mm": 7.5,
+  "plateau_rise_mm": 0.7,
+  "lens_rise_mm": 0.6,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    39.05,
+    50.0,
+    17.0,
+    20.9
+  ],
+  "plateau_estimate_mm": [
+    4,
+    5,
+    25,
+    11,
+    5.5
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 43,
+  "status": "Preview geometry; not certified for production cutting."
+}

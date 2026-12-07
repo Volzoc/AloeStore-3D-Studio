@@ -1,0 +1,35 @@
+{
+  "model": "iPhone 18 Pro Max",
+  "slug": "iphone-18-pro-max",
+  "source_status": "provisional",
+  "has_plate": true,
+  "camera_count": 3,
+  "width_mm": 77.98,
+  "height_mm": 163.43,
+  "body_mm": 8.75,
+  "plateau_rise_mm": 2.78,
+  "lens_rise_mm": 2.11,
+  "camera_gap_mm": 1.5,
+  "vinyl_thickness_mm": 0.2,
+  "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
+  "logo_mm": [
+    39.1,
+    97.51,
+    16.32,
+    20.04
+  ],
+  "plateau_estimate_mm": [
+    4.8,
+    4.5,
+    68.38000000000001,
+    38,
+    10.2
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 51,
+  "status": "Preview geometry; not certified for production cutting."
+}
