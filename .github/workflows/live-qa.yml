@@ -46,14 +46,14 @@ jobs:
               page.on('response',lambda r: responses.append((r.url,r.status)) if '.glb' in r.url or 'manifest.json' in r.url else None)
               page.on('requestfailed',lambda r: failed.append((r.url,r.failure)))
               url='https://aloestore.by/skin-editor.html'
-              for _ in range(12):
-                  page.goto(url,wait_until='domcontentloaded',timeout=45000)
-                  if page.locator('script[src*="skin-editor.js?v=17"]').count():break
+              for _ in range(30):
+                  page.goto(url+'?qa='+str(time.time_ns()),wait_until='domcontentloaded',timeout=45000)
+                  if page.locator('script[src*="skin-editor.js?v=18"]').count():break
                   time.sleep(10)
-              assert page.locator('script[src*="skin-editor.js?v=17"]').count(),'Production update not live'
+              assert page.locator('script[src*="skin-editor.js?v=18"]').count(),'Production update not live'
               page.wait_for_function("document.querySelectorAll('#model option').length===50",timeout=30000)
               expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
-              manifest=context.request.get('https://raw.githubusercontent.com/Volzoc/AloeStore-3D-Studio/53c51699da28605b11ba721c67ef995309bcb197/generated/catalog-v1/manifest.json',timeout=30000)
+              manifest=context.request.get('https://aloestore.by/skin-3d/catalog-v1/manifest.json',timeout=30000)
               assert manifest.ok and len(manifest.json())==48
               config=context.request.get('https://aloestore.by/api/skin-editor',timeout=30000)
               assert config.ok and config.json()['service'] and config.json()['stores'],'Ordering configuration unavailable'
@@ -73,7 +73,7 @@ jobs:
                       canvas=page.locator('#pilot-scene canvas')
                       expect(canvas).to_be_visible()
                       slug=re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')
-                      assert any(('.glb' in u and slug in u and s==200) for u,s in responses),str(responses[-5:])
+                      assert any(('.glb' in u and slug in u and s==200 and u.startswith('https://aloestore.by/')) for u,s in responses),str(responses[-5:])
                       before=canvas.screenshot(path=str(out/(slug+'-skin.png')))
                       page.locator('#logo-cutout').uncheck()
                       after=canvas.screenshot()
@@ -96,7 +96,7 @@ jobs:
                       print('FAIL',opt['name'],str(exc),flush=True)
                       report.append({'model':opt['name'],'result':'FAIL','error':str(exc),'pageErrors':errors[:],'failedRequests':failed[-8:]})
                       page.screenshot(path=str(out/f'failure-{opt["value"]}.png'))
-                      page.reload(wait_until='domcontentloaded')
+                      page.goto(url+'?qa='+str(time.time_ns()),wait_until='domcontentloaded')
                       page.wait_for_function("document.querySelectorAll('#model option').length===50")
                       errors.clear()
               page.locator('#model').select_option('other')
