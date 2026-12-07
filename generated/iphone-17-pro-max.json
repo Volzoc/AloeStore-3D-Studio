@@ -12,6 +12,7 @@
   "camera_gap_mm": 1.5,
   "vinyl_thickness_mm": 0.2,
   "wrap_margin_mm": 10.0,
+  "vinyl_edge_material": "Vinyl_Cut_Edge",
   "logo_mm": [
     39.1,
     102.01,
