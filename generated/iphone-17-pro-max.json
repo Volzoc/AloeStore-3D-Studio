@@ -1,0 +1,32 @@
+{
+  "model": "iPhone 17 Pro Max",
+  "slug": "iphone-17-pro-max",
+  "source_status": "preview_unverified",
+  "has_plate": true,
+  "camera_count": 3,
+  "width_mm": 77.98,
+  "height_mm": 163.43,
+  "body_mm": 8.75,
+  "plateau_rise_mm": 2.55,
+  "lens_rise_mm": 1.88,
+  "camera_gap_mm": 1.5,
+  "logo_mm": [
+    39.1,
+    102.01,
+    16.32,
+    20.04
+  ],
+  "plateau_estimate_mm": [
+    4.8,
+    4.5,
+    68.38000000000001,
+    38,
+    10.2
+  ],
+  "source": "https://developer.apple.com/accessories/dimensional-drawings/",
+  "logo_cutout": false,
+  "back_only": false,
+  "color": "silver",
+  "meshes": 29,
+  "status": "Preview geometry; not certified for production cutting."
+}
