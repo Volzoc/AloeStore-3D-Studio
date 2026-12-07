@@ -1,0 +1,82 @@
+name: AloeStore 3D Studio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/blender.yml'
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'pilot = one iPhone; all = 49 models'
+        type: choice
+        options: [pilot, all]
+        default: pilot
+      render_all:
+        description: 'Render PNG for every model'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: aloe-3d-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      batches: ${{ steps.matrix.outputs.batches }}
+    steps:
+      - id: matrix
+        env:
+          SCOPE: ${{ inputs.scope || 'pilot' }}
+        run: |
+          if [ "$SCOPE" = all ]; then
+            echo 'batches=["0","1","2","3","4","5","6"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'batches=["pilot"]' >> "$GITHUB_OUTPUT"
+          fi
+  generate:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        batch: ${{ fromJSON(needs.plan.outputs.batches) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate catalog
+        run: python3 scripts/validate_catalog.py
+      - name: Install Blender 4.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=4.5.0
+          archive="blender-${version}-linux-x64.tar.xz"
+          base=https://download.blender.org/release/Blender4.5
+          curl --fail --location --retry 3 --max-time 240 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 3 "$base/blender-${version}.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          cd "$RUNNER_TEMP"
+          grep -F "$archive" blender.sha256 | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf "$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+      - name: Generate models and verify outputs
+        env:
+          BATCH: ${{ matrix.batch }}
+          RENDER_ALL: ${{ inputs.render_all || false }}
+        run: |
+          set -euo pipefail
+          blender --version
+          flags=()
+          if [ "$BATCH" = pilot ] || [ "$RENDER_ALL" = true ]; then flags+=(--render); fi
+          python3 scripts/batch.py --batch "$BATCH" "${flags[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aloe-3d-${{ matrix.batch }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 3
