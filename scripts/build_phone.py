@@ -16,8 +16,9 @@ BACK_BEVEL=1.20
 SKIN_CLEARANCE=.035
 SOURCE='https://developer.apple.com/accessories/dimensional-drawings/'
 def configure(key):
-    global W,H,T,RISE,GLASS_RISE,CAMERAS,SENSORS,LOGO,PLATE,BODY_RADIUS,MODEL
+    global W,H,T,RISE,GLASS_RISE,CAMERAS,SENSORS,LOGO,PLATE,BODY_RADIUS,MODEL,BACK_BEVEL
     MODEL=catalog()[key]; W,H,T=MODEL['w'],MODEL['h'],MODEL['t']; RISE,GLASS_RISE=MODEL['rise'],MODEL['glass']; CAMERAS=MODEL['cameras']; SENSORS=MODEL['sensors']; LOGO=MODEL['logo']; PLATE=MODEL['plate']; BODY_RADIUS=MODEL['r']
+    BACK_BEVEL=2.2 if MODEL['style'] in ('triple11','dual11','verticalX','singleXR','horizontal8','single8','horizontal7','single7','single6','se','single5c') else 1.20
 configure('iphone-17-pro-max')
 
 def args():
@@ -205,6 +206,10 @@ def side_details(frame,dark,glass):
     specs=[('Action',1,34.28,6.90,2.66),('VolumeUp',1,48.43,11.20,2.66),('VolumeDown',1,62.63,11.20,2.66),('Power',-1,55.53,17.70,2.66),('CameraControl',-1,111.82,17.10,3.13)] if pilot else [('Mute_Action',1,H*.21,5,2.5),('VolumeUp',1,H*.30,8,2.5),('VolumeDown',1,H*.39,8,2.5),('Power',-1,H*.34,12,2.5)]
     if not pilot and MODEL['style'] in ('wide18','wide17','pill17','pill16','triple16','air'):
         specs.append(('CameraControl',-1,H*.69,15.5,3.0))
+    if not pilot:
+        action=MODEL['style'] in ('wide18','wide17','pill17','pill16','triple16','triple15','triple15max','air','singleE')
+        specs[0]=('Action' if action else 'Mute',1,H*.21,6.9 if action else 5,2.5)
+        if MODEL['style']=='se': specs=[('Mute',1,H*.18,5,2.5),('VolumeUp',1,H*.28,8,2.5),('VolumeDown',1,H*.37,8,2.5),('Power',-1,H*.30,12,2.5)]
     cutters=[];bodycut=[]
     for name,side,y,length,width in specs:
         axis='Y' if name=='Power' and legacy else 'X'
@@ -225,6 +230,14 @@ def side_details(frame,dark,glass):
         capsule('SIM_Tray_Seam','X',c,16.10,2.56,.09,dark)
         capsule('SIM_Tray','X',(W/2+.055,c[1],c[2]),15.85,2.32,.035,frame)
         cutters.append(capsule('SIM_keepout','X',c,16.8,3.0,2))
+    elif MODEL['style']!='air':
+        # Physical-SIM regional preview; exact tray position varies by model/market.
+        side=1 if MODEL['style'] in ('wide18','wide17','pill17','pill16','triple16','triple15','triple15max','diag15','triple14','diag14','diag14plus','triple13','diag13','diag13mini','triple12','triple12max','dual12','dual12mini','singleE') else -1
+        c=(side*W/2,H/2-H*.76,T/2)
+        capsule('SIM_Tray_Seam','X',c,15.7,2.45,.12,dark)
+        capsule('SIM_Tray','X',(side*(W/2+.06),c[1],c[2]),15.35,2.15,.04,frame)
+        cutters.append(capsule('SIM_keepout','X',c,16.3,2.9,2.2))
+        capsule('SIM_Eject_Pin','X',(side*(W/2+.085),c[1]+5.9,c[2]),.65,.65,.07,dark)
     # Bottom edge openings. Connector dimensions and speaker diameters
     # for the pilot follow drawing; per-hole positions are representative.
     portwidth=9.0 if pilot else (8.5 if MODEL['style'] in ('wide17','wide18','pill17','pill16','triple16','triple15','triple15max','diag15','air','singleE') else 7.0)
@@ -234,6 +247,13 @@ def side_details(frame,dark,glass):
     capsule('Connector_Cavity','Y',(0,-H/2+.85,T/2),portwidth-.35,2.6 if pilot else 2.2,.10,dark)
     capsule('Connector_Tongue','Y',(0,-H/2+.65,T/2),portwidth*.68,.55,.13,glass)
     positions=([-22,-19.55,-17.10,-14.65,-12.20,-9.75,9.75,12.20,14.65,17.10,19.55,22] if pilot else [-17,-14.5,-12,-9.5,9.5,12,14.5,17])
+    has_jack=MODEL['style'] in ('single6','single5','single5s','single5c')
+    if has_jack:
+        jack=(W*.29,-H/2,T/2)
+        bodycut.append(capsule('Headphone_body_cut','Y',jack,3.6,3.6,2.4))
+        cutters.append(capsule('Headphone_vinyl_cut','Y',jack,4.3,4.3,3.0))
+        capsule('Headphone_Interior','Y',(jack[0],-H/2+.85,T/2),3.45,3.45,.1,dark)
+        positions=[x for x in positions if abs(x-jack[0])>3.7]
     for x in positions:
         c=(x,-H/2,T/2);d=1.53 if pilot else 1.3
         bodycut.append(capsule('Grille_body_cut','Y',c,d,d,1.8))
@@ -334,7 +354,7 @@ def build(a,out):
         if not on_plate(x,y):difference(v,cylinder('Rear_sensor_cutter',x,y,r+.15,T-.5,T+.6,None,.001))
     for i,shape in enumerate(logo_shapes()):
         difference(v,polygon_prism('Logo_cutter',shape,T-.5,T+.6));insert=polygon_prism(f'Vinyl_Logo_Insert_{i}',shape,T+SKIN_CLEARANCE,T+SKIN_CLEARANCE+VINYL_THICKNESS,vinyl);uv(insert);insert['purpose']='Toggle visibility to cover/uncover original logo';insert.hide_render=a.logo_cutout;insert.hide_set(a.logo_cutout)
-    if MODEL['slug']=='iphone-17-pro-max':
+    if BACK_BEVEL==1.20:
         uniform_side_normals(body,[(W/2,1),(-W/2,-1)])
         outer=W/2+SKIN_CLEARANCE+VINYL_THICKNESS
         inner=W/2+SKIN_CLEARANCE
