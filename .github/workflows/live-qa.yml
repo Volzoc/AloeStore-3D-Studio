@@ -48,12 +48,12 @@ jobs:
               url='https://aloestore.by/skin-editor.html'
               for _ in range(12):
                   page.goto(url,wait_until='domcontentloaded',timeout=45000)
-                  if page.locator('script[src*="skin-editor.js?v=16"]').count():break
+                  if page.locator('script[src*="skin-editor.js?v=17"]').count():break
                   time.sleep(10)
-              assert page.locator('script[src*="skin-editor.js?v=16"]').count(),'Production update not live'
+              assert page.locator('script[src*="skin-editor.js?v=17"]').count(),'Production update not live'
               page.wait_for_function("document.querySelectorAll('#model option').length===50",timeout=30000)
               expect(page.locator('#pilot-toggle')).to_be_visible(timeout=30000)
-              manifest=context.request.get('https://raw.githubusercontent.com/Volzoc/AloeStore-3D-Studio/main/generated/catalog-v1/manifest.json',timeout=30000)
+              manifest=context.request.get('https://raw.githubusercontent.com/Volzoc/AloeStore-3D-Studio/53c51699da28605b11ba721c67ef995309bcb197/generated/catalog-v1/manifest.json',timeout=30000)
               assert manifest.ok and len(manifest.json())==48
               config=context.request.get('https://aloestore.by/api/skin-editor',timeout=30000)
               assert config.ok and config.json()['service'] and config.json()['stores'],'Ordering configuration unavailable'
@@ -102,6 +102,7 @@ jobs:
               page.locator('#model').select_option('other')
               expect(page.locator('#pilot-toggle')).to_be_hidden()
               expect(page.locator('#other')).to_be_visible()
+              (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
               # Test a CORS-enabled URL with a deterministic test PNG via browser interception.
               page.locator('#model').select_option(options[group*7]['value'])
               page.route('https://qa-image.example/test.png',lambda route: route.fulfill(status=200,body=png,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'}))
